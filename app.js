@@ -2,6 +2,8 @@
 const decks = [];
 let selectedDeckId = null;
 let nextDeckId = 1;
+let nextFlashcardId = 1;
+let currentFlashcardIndex = 0;
 
 // Get the existing page elements so the controls can update the interface.
 const deckSelect = document.getElementById("deck-select");
@@ -10,8 +12,11 @@ const newDeckNameError = document.getElementById("new-deck-name-error");
 const createDeckButton = document.getElementById("create-deck-button");
 const deckCreationFeedback = document.getElementById("deck-creation-feedback");
 const questionInput = document.getElementById("question-input");
+const questionValidationMessage = document.getElementById("question-validation-message");
 const answerInput = document.getElementById("answer-input");
+const answerValidationMessage = document.getElementById("answer-validation-message");
 const addFlashcardButton = document.getElementById("add-flashcard-button");
+const flashcardCreationFeedback = document.getElementById("flashcard-creation-feedback");
 const searchInput = document.getElementById("flashcard-search");
 const previousCardButton = document.getElementById("previous-card-button");
 const flipCardButton = document.getElementById("flip-card-button");
@@ -71,6 +76,59 @@ function clearDeckCreationFeedback() {
   deckCreationFeedback.textContent = "";
 }
 
+function getFlashcardFieldError(value, fieldName) {
+  if (value.length === 0) {
+    return `Enter a ${fieldName.toLowerCase()}.`;
+  }
+
+  if (value.trim().length === 0) {
+    return `The ${fieldName.toLowerCase()} cannot contain only spaces.`;
+  }
+
+  return "";
+}
+
+function showFlashcardFieldError(input, messageElement, message) {
+  messageElement.textContent = message;
+  messageElement.hidden = false;
+  input.setAttribute("aria-invalid", "true");
+}
+
+function clearFlashcardFieldError(input, messageElement) {
+  messageElement.textContent = "";
+  messageElement.hidden = true;
+  input.removeAttribute("aria-invalid");
+}
+
+function clearFlashcardCreationFeedback() {
+  flashcardCreationFeedback.textContent = "";
+}
+
+function handleFlashcardFieldInvalid(input, messageElement, fieldName) {
+  clearFlashcardCreationFeedback();
+  showFlashcardFieldError(
+    input,
+    messageElement,
+    getFlashcardFieldError(input.value, fieldName)
+  );
+}
+
+function handleFlashcardFieldInput(input, messageElement, fieldName) {
+  clearFlashcardCreationFeedback();
+
+  if (input.getAttribute("aria-invalid") !== "true") {
+    return;
+  }
+
+  const validationError = getFlashcardFieldError(input.value, fieldName);
+
+  if (validationError) {
+    showFlashcardFieldError(input, messageElement, validationError);
+  } else {
+    clearFlashcardFieldError(input, messageElement);
+  }
+}
+
 // Enable only the controls that make sense for the selected deck.
 function updateSelectedDeckView() {
   const selectedDeck = getSelectedDeck();
@@ -95,14 +153,24 @@ function updateSelectedDeckView() {
   }
 
   if (!hasCards) {
+    currentFlashcardIndex = 0;
     flashcardContent.textContent =
       `"${selectedDeck.name}" is empty. Add a flashcard to get started.`;
     cardCounter.textContent = "Card 0 of 0.";
     return;
   }
 
-  cardCounter.textContent = `Card 1 of ${selectedDeck.cards.length}.`;
-  flashcardContent.textContent = "Your flashcards are ready to study.";
+  if (
+    currentFlashcardIndex < 0 ||
+    currentFlashcardIndex >= selectedDeck.cards.length
+  ) {
+    currentFlashcardIndex = 0;
+  }
+
+  const currentFlashcard = selectedDeck.cards[currentFlashcardIndex];
+  cardCounter.textContent =
+    `Card ${currentFlashcardIndex + 1} of ${selectedDeck.cards.length}.`;
+  flashcardContent.textContent = currentFlashcard.question;
 }
 
 // Log the current in-memory state to help inspect deck creation while learning.
@@ -141,6 +209,7 @@ function createDeck() {
 
   deckSelect.value = deck.id;
   selectedDeckId = deck.id;
+  currentFlashcardIndex = 0;
   newDeckNameInput.value = "";
 
   updateSelectedDeckView();
@@ -169,6 +238,7 @@ function handleDeckNameInput() {
 // Switch the active deck when the user chooses a different dropdown option.
 function selectDeck() {
   selectedDeckId = deckSelect.value || null;
+  currentFlashcardIndex = 0;
   const selectedDeck = getSelectedDeck();
 
   updateSelectedDeckView();
@@ -180,22 +250,88 @@ function selectDeck() {
   logDeckState();
 }
 
-// Prevent the unfinished flashcard form from submitting or reloading the page.
 function handleFlashcardFormSubmit(event) {
   event.preventDefault();
+  clearFlashcardCreationFeedback();
 
-  if (!getSelectedDeck()) {
-    updateStatus("Select a deck before adding a flashcard.");
+  const selectedDeck = getSelectedDeck();
+
+  if (!selectedDeck) {
+    flashcardCreationFeedback.textContent =
+      "Select a deck before adding a flashcard.";
     return;
   }
 
-  updateStatus("Flashcard creation is not available yet.");
+  const questionError = getFlashcardFieldError(questionInput.value, "Question");
+  const answerError = getFlashcardFieldError(answerInput.value, "Answer");
+
+  if (questionError) {
+    showFlashcardFieldError(
+      questionInput,
+      questionValidationMessage,
+      questionError
+    );
+  } else {
+    clearFlashcardFieldError(questionInput, questionValidationMessage);
+  }
+
+  if (answerError) {
+    showFlashcardFieldError(answerInput, answerValidationMessage, answerError);
+  } else {
+    clearFlashcardFieldError(answerInput, answerValidationMessage);
+  }
+
+  if (questionError || answerError) {
+    (questionError ? questionInput : answerInput).focus();
+    return;
+  }
+
+  const flashcard = {
+    id: `card-${nextFlashcardId}`,
+    question: questionInput.value.trim(),
+    answer: answerInput.value.trim(),
+  };
+  nextFlashcardId += 1;
+  selectedDeck.cards.push(flashcard);
+  currentFlashcardIndex = selectedDeck.cards.length - 1;
+
+  flashcardForm.reset();
+  clearFlashcardFieldError(questionInput, questionValidationMessage);
+  clearFlashcardFieldError(answerInput, answerValidationMessage);
+  updateSelectedDeckView();
+
+  flashcardCreationFeedback.textContent =
+    `Flashcard added to the "${selectedDeck.name}" deck.`;
+  console.log("Created flashcard:", flashcard);
+  console.log("Updated selected deck:", selectedDeck);
+  logDeckState();
+  questionInput.focus();
 }
 
 // Connect the deck controls and form to their beginner-friendly handlers.
 createDeckButton.addEventListener("click", createDeck);
 newDeckNameInput.addEventListener("input", handleDeckNameInput);
 deckSelect.addEventListener("change", selectDeck);
+questionInput.addEventListener("invalid", () => {
+  handleFlashcardFieldInvalid(
+    questionInput,
+    questionValidationMessage,
+    "Question"
+  );
+});
+questionInput.addEventListener("input", () => {
+  handleFlashcardFieldInput(
+    questionInput,
+    questionValidationMessage,
+    "Question"
+  );
+});
+answerInput.addEventListener("invalid", () => {
+  handleFlashcardFieldInvalid(answerInput, answerValidationMessage, "Answer");
+});
+answerInput.addEventListener("input", () => {
+  handleFlashcardFieldInput(answerInput, answerValidationMessage, "Answer");
+});
 flashcardForm.addEventListener("submit", handleFlashcardFormSubmit);
 
 // Set the initial empty-deck message and log the starting application state.

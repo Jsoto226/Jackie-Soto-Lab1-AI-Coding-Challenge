@@ -118,7 +118,8 @@ main > section[aria-labelledby="deck-management-heading"] > div + div label {
 }
 
 .field-error,
-.deck-creation-feedback {
+.deck-creation-feedback,
+.flashcard-creation-feedback {
   margin: 0.5rem 0 0;
   padding: 0.45rem 0.7rem;
   border-radius: 0.5rem;
@@ -137,13 +138,15 @@ input[aria-invalid="true"] {
   border-color: #9f1239;
 }
 
-.deck-creation-feedback {
+.deck-creation-feedback,
+.flashcard-creation-feedback {
   border: 1px solid var(--color-teal);
   background: var(--color-mint);
   color: var(--color-dark-teal);
 }
 
-.deck-creation-feedback:empty {
+.deck-creation-feedback:empty,
+.flashcard-creation-feedback:empty {
   margin: 0;
   padding: 0;
   border: 0;

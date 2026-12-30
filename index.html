@@ -43,13 +43,28 @@
         <form id="flashcard-form">
           <div>
             <label for="question-input">Question</label>
-            <textarea id="question-input" name="question" rows="3" required></textarea>
+            <textarea
+              id="question-input"
+              name="question"
+              rows="3"
+              aria-describedby="question-validation-message"
+              required
+            ></textarea>
+            <p id="question-validation-message" class="field-error" hidden></p>
           </div>
           <div>
             <label for="answer-input">Answer</label>
-            <textarea id="answer-input" name="answer" rows="3" required></textarea>
+            <textarea
+              id="answer-input"
+              name="answer"
+              rows="3"
+              aria-describedby="answer-validation-message"
+              required
+            ></textarea>
+            <p id="answer-validation-message" class="field-error" hidden></p>
           </div>
           <button id="add-flashcard-button" type="submit">Add flashcard</button>
+          <p id="flashcard-creation-feedback" class="flashcard-creation-feedback" role="status"></p>
         </form>
       </section>
 
