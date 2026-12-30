@@ -24,9 +24,18 @@
         </div>
         <div>
           <label for="new-deck-name">New deck name</label>
-          <input id="new-deck-name" name="new-deck-name" type="text">
+          <div class="deck-name-field">
+            <input
+              id="new-deck-name"
+              name="new-deck-name"
+              type="text"
+              aria-describedby="new-deck-name-error"
+            >
+            <p id="new-deck-name-error" class="field-error" hidden></p>
+          </div>
           <button id="create-deck-button" type="button">Create deck</button>
         </div>
+        <p id="deck-creation-feedback" class="deck-creation-feedback" role="status"></p>
       </section>
 
       <section aria-labelledby="flashcard-entry-heading">
