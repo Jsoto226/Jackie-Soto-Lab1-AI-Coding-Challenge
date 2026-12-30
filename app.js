@@ -6,10 +6,23 @@ let nextFlashcardId = 1;
 let currentFlashcardIndex = 0;
 let studyOrder = [];
 let isShowingAnswer = false;
+let pendingDeleteDeckId = null;
+let deleteWasConfirmed = false;
 
 // Get the existing page elements so the controls can update the interface.
 const deckSelect = document.getElementById("deck-select");
 const renameDeckButton = document.getElementById("rename-deck-button");
+const deleteDeckButton = document.getElementById("delete-deck-button");
+const deleteDeckDialog = document.getElementById("delete-deck-dialog");
+const deleteDeckName = document.getElementById("delete-deck-name");
+const deleteDeckCardCount = document.getElementById("delete-deck-card-count");
+const deleteDeckCardLabel = document.getElementById("delete-deck-card-label");
+const cancelDeleteDeckButton = document.getElementById(
+  "cancel-delete-deck-button"
+);
+const confirmDeleteDeckButton = document.getElementById(
+  "confirm-delete-deck-button"
+);
 const renameDeckDialog = document.getElementById("rename-deck-dialog");
 const renameDeckForm = document.getElementById("rename-deck-form");
 const renameDeckNameInput = document.getElementById("rename-deck-name");
@@ -145,6 +158,7 @@ function renderCurrentFlashcard(announcementPrefix = "") {
   const hasCards = hasSelectedDeck && selectedDeck.cards.length > 0;
 
   renameDeckButton.disabled = !hasSelectedDeck;
+  deleteDeckButton.disabled = !hasSelectedDeck;
   if (!selectedDeck) {
     studyOrder = [];
   } else if (studyOrder.length !== selectedDeck.cards.length) {
@@ -377,6 +391,71 @@ function handleRenameDeckNameInput() {
   }
 }
 
+function openDeleteDeckDialog() {
+  const selectedDeck = getSelectedDeck();
+
+  if (!selectedDeck) {
+    return;
+  }
+
+  pendingDeleteDeckId = selectedDeck.id;
+  deleteWasConfirmed = false;
+  deleteDeckName.textContent = selectedDeck.name;
+  deleteDeckCardCount.textContent = String(selectedDeck.cards.length);
+  deleteDeckCardLabel.textContent =
+    selectedDeck.cards.length === 1 ? "flashcard" : "flashcards";
+  deleteDeckDialog.showModal();
+  cancelDeleteDeckButton.focus();
+  console.log("Requested deletion confirmation for deck:", selectedDeck);
+}
+
+function confirmDeleteDeck() {
+  const deckIndex = decks.findIndex((deck) => deck.id === pendingDeleteDeckId);
+
+  if (deckIndex === -1) {
+    updateStatus("The selected deck could not be found. Nothing was deleted.");
+    console.warn(
+      "Could not delete deck; its ID was not found:",
+      pendingDeleteDeckId
+    );
+    deleteDeckDialog.close();
+    return;
+  }
+
+  const deletedDeck = decks[deckIndex];
+  const deletedCardCount = deletedDeck.cards.length;
+  decks.splice(deckIndex, 1);
+
+  const option = Array.from(deckSelect.options).find(
+    (deckOption) => deckOption.value === deletedDeck.id
+  );
+  if (option) {
+    option.remove();
+  }
+
+  const nextDeck =
+    decks.length > 0 ? decks[Math.min(deckIndex, decks.length - 1)] : null;
+  selectedDeckId = nextDeck ? nextDeck.id : null;
+  deckSelect.value = selectedDeckId || "";
+  currentFlashcardIndex = 0;
+  studyOrder = nextDeck ? nextDeck.cards.slice() : [];
+  isShowingAnswer = false;
+
+  clearDeckCreationFeedback();
+  clearFlashcardCreationFeedback();
+  deleteWasConfirmed = true;
+  deleteDeckDialog.close();
+  renderCurrentFlashcard(
+    `Deleted the "${deletedDeck.name}" deck and its ${deletedCardCount} ` +
+      `${deletedCardCount === 1 ? "flashcard" : "flashcards"}. `
+  );
+  deckCreationFeedback.textContent =
+    `Deleted the "${deletedDeck.name}" deck and ${deletedCardCount} ` +
+    `${deletedCardCount === 1 ? "flashcard" : "flashcards"}.`;
+  console.log("Deleted deck and its flashcards:", deletedDeck);
+  logDeckState();
+}
+
 // Switch the active deck when the user chooses a different dropdown option.
 function selectDeck() {
   selectedDeckId = deckSelect.value || null;
@@ -511,6 +590,21 @@ function shuffleStudyOrder() {
 // Connect the deck controls and form to their beginner-friendly handlers.
 createDeckButton.addEventListener("click", createDeck);
 renameDeckButton.addEventListener("click", openRenameDeckDialog);
+deleteDeckButton.addEventListener("click", openDeleteDeckDialog);
+confirmDeleteDeckButton.addEventListener("click", confirmDeleteDeck);
+cancelDeleteDeckButton.addEventListener("click", () => {
+  deleteDeckDialog.close();
+});
+deleteDeckDialog.addEventListener("close", () => {
+  if (deleteWasConfirmed) {
+    deckSelect.focus();
+  } else {
+    deleteDeckButton.focus();
+    console.log("Cancelled deck deletion.");
+  }
+  deleteWasConfirmed = false;
+  pendingDeleteDeckId = null;
+});
 renameDeckForm.addEventListener("submit", handleRenameDeckSubmit);
 renameDeckNameInput.addEventListener("input", handleRenameDeckNameInput);
 cancelRenameDeckButton.addEventListener("click", () => renameDeckDialog.close());

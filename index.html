@@ -21,7 +21,12 @@
           <select id="deck-select" name="deck">
             <option value="">Select a deck</option>
           </select>
-          <button id="rename-deck-button" type="button" disabled>Rename deck</button>
+          <div class="deck-actions">
+            <button id="rename-deck-button" type="button" disabled>Rename deck</button>
+            <button id="delete-deck-button" class="destructive-button" type="button" disabled>
+              Delete deck
+            </button>
+          </div>
         </div>
         <div>
           <label for="new-deck-name">New deck name</label>
@@ -55,6 +60,25 @@
             <button id="cancel-rename-deck-button" type="button">Cancel</button>
           </div>
         </form>
+      </dialog>
+
+      <dialog
+        id="delete-deck-dialog"
+        aria-labelledby="delete-deck-heading"
+        aria-describedby="delete-deck-description"
+      >
+        <h2 id="delete-deck-heading">Delete deck?</h2>
+        <p id="delete-deck-description">
+          You are about to permanently delete <strong id="delete-deck-name"></strong>
+          and <strong id="delete-deck-card-count">0</strong>
+          <span id="delete-deck-card-label">flashcards</span>.
+        </p>
+        <div class="dialog-actions">
+          <button id="cancel-delete-deck-button" type="button">Cancel</button>
+          <button id="confirm-delete-deck-button" class="destructive-button" type="button">
+            Delete deck
+          </button>
+        </div>
       </dialog>
 
       <section aria-labelledby="flashcard-entry-heading">
