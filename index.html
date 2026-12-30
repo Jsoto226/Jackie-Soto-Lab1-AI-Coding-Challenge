@@ -34,13 +34,13 @@
         <form id="flashcard-form">
           <div>
             <label for="question-input">Question</label>
-            <textarea id="question-input" name="question" rows="3"></textarea>
+            <textarea id="question-input" name="question" rows="3" required></textarea>
           </div>
           <div>
             <label for="answer-input">Answer</label>
-            <textarea id="answer-input" name="answer" rows="3"></textarea>
+            <textarea id="answer-input" name="answer" rows="3" required></textarea>
           </div>
-          <button id="add-flashcard-button" type="button">Add flashcard</button>
+          <button id="add-flashcard-button" type="submit">Add flashcard</button>
         </form>
       </section>
 
@@ -56,6 +56,11 @@
           <h3 id="flashcard-side-heading">Question</h3>
           <p id="flashcard-content">Choose a deck to see its flashcards.</p>
         </article>
+
+        <p id="app-status" role="status">
+          <span id="app-status-message">Ready.</span>
+          <span id="card-counter">Card 0 of 0.</span>
+        </p>
 
         <nav aria-label="Flashcard controls">
           <button id="previous-card-button" type="button">Previous</button>
