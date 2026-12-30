@@ -1,0 +1,337 @@
+:root {
+  color-scheme: light;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  color: #27213b;
+  background: #f8f7fc;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+
+  --color-purple: #5b21b6;
+  --color-teal: #0f766e;
+  --color-lavender: #ede9fe;
+  --color-mint: #ccfbf1;
+  --color-background: #f8f7fc;
+  --color-surface: #ffffff;
+  --color-text: #27213b;
+  --color-dark-teal: #134e4a;
+  --color-border: #ded9eb;
+  --shadow-panel: 0 0.75rem 2rem rgb(39 33 59 / 7%);
+  --radius-panel: 1.25rem;
+  --radius-control: 0.75rem;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 20rem;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(237 233 254 / 75%), transparent 32rem),
+    radial-gradient(ellipse at 92% 38%, rgb(204 251 241 / 55%), transparent 28rem),
+    var(--color-background);
+  color: var(--color-text);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* Keep the app title prominent while giving the page a clear starting point. */
+body > header {
+  padding: clamp(1.5rem, 5vw, 3.5rem) 1.25rem 2rem;
+  border-bottom: 1px solid rgb(91 33 182 / 12%);
+  background: rgb(255 255 255 / 82%);
+  text-align: center;
+}
+
+body > header h1 {
+  margin: 0;
+  color: var(--color-purple);
+  font-size: clamp(2.25rem, 6vw, 3.5rem);
+  font-weight: 850;
+  letter-spacing: -0.06em;
+  line-height: 1.1;
+}
+
+body > header p {
+  margin: 0.65rem 0 0;
+  color: var(--color-dark-teal);
+  font-size: clamp(1rem, 2vw, 1.125rem);
+}
+
+main {
+  display: grid;
+  width: min(100% - 2rem, 75rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 3rem) 0;
+}
+
+main > section {
+  min-width: 0;
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid rgb(91 33 182 / 10%);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+main > section[aria-labelledby="study-heading"] {
+  grid-column: 1 / -1;
+}
+
+h2 {
+  margin: 0 0 1.25rem;
+  color: var(--color-purple);
+  font-size: clamp(1.35rem, 2vw, 1.65rem);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: var(--color-text);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+main > section[aria-labelledby="deck-management-heading"] > div + div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.65rem;
+  margin-top: 1rem;
+}
+
+main > section[aria-labelledby="deck-management-heading"] > div + div label {
+  grid-column: 1 / -1;
+  margin-bottom: -0.25rem;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #847c9c;
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+textarea {
+  min-height: 7rem;
+  resize: vertical;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #5e586f;
+  opacity: 1;
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--color-purple);
+}
+
+button {
+  display: inline-flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem 1rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--color-teal);
+  color: #ffffff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+button:hover {
+  background: var(--color-dark-teal);
+  box-shadow: 0 0.35rem 0.8rem rgb(19 78 74 / 18%);
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+#create-deck-button,
+#add-flashcard-button {
+  background: var(--color-purple);
+}
+
+#create-deck-button:hover,
+#add-flashcard-button:hover {
+  background: #45168f;
+  box-shadow: 0 0.35rem 0.8rem rgb(91 33 182 / 22%);
+}
+
+#flashcard-form > div + div {
+  margin-top: 1rem;
+}
+
+#add-flashcard-button {
+  margin-top: 1rem;
+}
+
+#flashcard-search-form {
+  width: min(100%, 34rem);
+  margin: 0 auto 1.5rem;
+}
+
+#flashcard-display {
+  display: flex;
+  width: min(100%, 56rem);
+  min-height: clamp(17rem, 36vw, 25rem);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 3.5rem);
+  overflow-wrap: anywhere;
+  border: 2px solid #c4b5fd;
+  border-radius: 1.5rem;
+  background: var(--color-lavender);
+  box-shadow:
+    0 1rem 2rem rgb(91 33 182 / 12%),
+    inset 0 0.35rem 0 #ffffff;
+  color: var(--color-text);
+  text-align: center;
+}
+
+#flashcard-side-heading {
+  margin: 0 0 1.25rem;
+  padding: 0.3rem 0.9rem;
+  border: 1px solid #c4b5fd;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--color-purple);
+  font-size: 0.9rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#flashcard-content {
+  max-width: 48rem;
+  margin: 0;
+  font-size: clamp(1.4rem, 3.5vw, 2.25rem);
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+/* Add .is-answer or data-side="answer" when the card shows its answer. */
+#flashcard-display.is-answer,
+#flashcard-display[data-side="answer"] {
+  border-color: #5eead4;
+  background: var(--color-mint);
+  box-shadow:
+    0 1rem 2rem rgb(15 118 110 / 12%),
+    inset 0 0.35rem 0 #ffffff;
+  color: var(--color-dark-teal);
+}
+
+#flashcard-display.is-answer #flashcard-side-heading,
+#flashcard-display[data-side="answer"] #flashcard-side-heading {
+  border-color: #5eead4;
+  color: var(--color-dark-teal);
+}
+
+nav[aria-label="Flashcard controls"] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+/* Provide a high-contrast keyboard indicator on every interactive control. */
+:focus-visible {
+  outline: 3px solid var(--color-dark-teal);
+  outline-offset: 3px;
+}
+
+@media (max-width: 48rem) {
+  main {
+    width: min(100% - 1.25rem, 38rem);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  main > section[aria-labelledby="study-heading"] {
+    grid-column: auto;
+  }
+
+  #flashcard-display {
+    min-height: 17rem;
+  }
+}
+
+@media (max-width: 27rem) {
+  main > section[aria-labelledby="deck-management-heading"] > div + div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  main > section[aria-labelledby="deck-management-heading"] > div + div label {
+    grid-column: auto;
+    margin-bottom: -0.25rem;
+  }
+
+  #create-deck-button {
+    width: 100%;
+  }
+
+  nav[aria-label="Flashcard controls"] button {
+    flex: 1 1 calc(50% - 0.75rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media (forced-colors: active) {
+  main > section,
+  #flashcard-display,
+  input,
+  select,
+  textarea,
+  button {
+    border: 1px solid CanvasText;
+  }
+
+  button {
+    forced-color-adjust: auto;
+  }
+
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}
