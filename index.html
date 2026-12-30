@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Brain.exe | Flashcard Study</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <h1>Brain.exe</h1>
+      <p>Make a deck, add flashcards, and get studying.</p>
+    </header>
+
+    <main>
+      <section aria-labelledby="deck-management-heading">
+        <h2 id="deck-management-heading">Deck management</h2>
+        <div>
+          <label for="deck-select">Choose a deck</label>
+          <select id="deck-select" name="deck">
+            <option value="">Select a deck</option>
+          </select>
+        </div>
+        <div>
+          <label for="new-deck-name">New deck name</label>
+          <input id="new-deck-name" name="new-deck-name" type="text">
+          <button id="create-deck-button" type="button">Create deck</button>
+        </div>
+      </section>
+
+      <section aria-labelledby="flashcard-entry-heading">
+        <h2 id="flashcard-entry-heading">Add a flashcard</h2>
+        <form id="flashcard-form">
+          <div>
+            <label for="question-input">Question</label>
+            <textarea id="question-input" name="question" rows="3"></textarea>
+          </div>
+          <div>
+            <label for="answer-input">Answer</label>
+            <textarea id="answer-input" name="answer" rows="3"></textarea>
+          </div>
+          <button id="add-flashcard-button" type="button">Add flashcard</button>
+        </form>
+      </section>
+
+      <section aria-labelledby="study-heading">
+        <h2 id="study-heading">Study your deck</h2>
+
+        <form id="flashcard-search-form" role="search">
+          <label for="flashcard-search">Search flashcards</label>
+          <input id="flashcard-search" name="search" type="search">
+        </form>
+
+        <article id="flashcard-display" aria-label="Current flashcard">
+          <h3 id="flashcard-side-heading">Question</h3>
+          <p id="flashcard-content">Choose a deck to see its flashcards.</p>
+        </article>
+
+        <nav aria-label="Flashcard controls">
+          <button id="previous-card-button" type="button">Previous</button>
+          <button id="flip-card-button" type="button">Flip</button>
+          <button id="next-card-button" type="button">Next</button>
+          <button id="shuffle-cards-button" type="button">Shuffle</button>
+        </nav>
+      </section>
+    </main>
+  </body>
+</html>
