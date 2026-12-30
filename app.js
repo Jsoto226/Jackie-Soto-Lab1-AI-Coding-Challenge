@@ -1,8 +1,11 @@
 // Keep the app's in-memory decks and selected deck ID in one place.
+const STORAGE_KEY = "brainExeDecks";
 const decks = [];
 let selectedDeckId = null;
 let nextDeckId = 1;
 let nextFlashcardId = 1;
+let persistenceWritesBlocked = false;
+let persistenceStatusMessage = "";
 let currentFlashcardIndex = 0;
 let studyOrder = [];
 let deckStudyOrder = [];
@@ -164,8 +167,13 @@ function handleFlashcardSearchInput() {
   isShowingAnswer = false;
   renderCurrentFlashcard("", false);
   announceSearchResultsAfterPause();
-  console.log("Filtered flashcards with search:", searchTerm);
-  console.log("Matching flashcards:", studyOrder);
+  console.log("Flashcard search updated:", {
+    hasSearchTerm: Boolean(searchTerm),
+  });
+  console.log(
+    "Matching flashcard IDs:",
+    studyOrder.map((flashcard) => flashcard.id)
+  );
 }
 
 function clearFlashcardSearchInput() {
@@ -205,6 +213,259 @@ function announceSearchResultsAfterPause() {
 
 function updateStatus(message) {
   appStatusMessage.textContent = message;
+}
+
+function showPersistenceStatus(message) {
+  persistenceStatusMessage = message;
+  updateStatus(message);
+}
+
+function isValidSavedDeckData(savedData) {
+  if (
+    typeof savedData !== "object" ||
+    savedData === null ||
+    Array.isArray(savedData) ||
+    !Array.isArray(savedData.decks)
+  ) {
+    return false;
+  }
+
+  const deckIds = new Set();
+  const deckNames = new Set();
+  const flashcardIds = new Set();
+
+  for (const deck of savedData.decks) {
+    if (
+      typeof deck !== "object" ||
+      deck === null ||
+      Array.isArray(deck) ||
+      typeof deck.id !== "string" ||
+      deck.id.trim().length === 0 ||
+      typeof deck.name !== "string" ||
+      deck.name.trim().length === 0 ||
+      !Array.isArray(deck.cards) ||
+      deckIds.has(deck.id) ||
+      deckNames.has(deck.name.trim().toLowerCase())
+    ) {
+      return false;
+    }
+
+    deckIds.add(deck.id);
+    deckNames.add(deck.name.trim().toLowerCase());
+
+    for (const flashcard of deck.cards) {
+      if (
+        typeof flashcard !== "object" ||
+        flashcard === null ||
+        Array.isArray(flashcard) ||
+        typeof flashcard.id !== "string" ||
+        flashcard.id.trim().length === 0 ||
+        typeof flashcard.question !== "string" ||
+        flashcard.question.trim().length === 0 ||
+        typeof flashcard.answer !== "string" ||
+        flashcard.answer.trim().length === 0 ||
+        flashcardIds.has(flashcard.id)
+      ) {
+        return false;
+      }
+
+      flashcardIds.add(flashcard.id);
+    }
+  }
+
+  return true;
+}
+
+function getNextGeneratedId(prefix, existingIds) {
+  let highestId = 0;
+  const idPattern = new RegExp(`^${prefix}-(\\d+)$`);
+
+  for (const id of existingIds) {
+    const match = idPattern.exec(id);
+    if (match) {
+      highestId = Math.max(highestId, Number(match[1]));
+    }
+  }
+
+  return highestId + 1;
+}
+
+function renderDeckOptions() {
+  while (deckSelect.options.length > 1) {
+    deckSelect.remove(1);
+  }
+
+  for (const deck of decks) {
+    const option = document.createElement("option");
+    option.value = deck.id;
+    option.textContent = deck.name;
+    deckSelect.appendChild(option);
+  }
+
+  deckSelect.value = selectedDeckId || "";
+}
+
+function loadDecks() {
+  persistenceWritesBlocked = false;
+  persistenceStatusMessage = "";
+  let savedData;
+
+  try {
+    const savedValue = window.localStorage.getItem(STORAGE_KEY);
+
+    if (savedValue === null) {
+      decks.length = 0;
+      selectedDeckId = null;
+      nextDeckId = 1;
+      nextFlashcardId = 1;
+      deckStudyOrder = [];
+      studyOrder = [];
+      currentFlashcardIndex = 0;
+      isShowingAnswer = false;
+      clearFlashcardSearch();
+      renderDeckOptions();
+      console.log("No saved Brain.exe data found; starting with empty decks.");
+      return true;
+    }
+
+    savedData = JSON.parse(savedValue);
+  } catch (error) {
+    persistenceWritesBlocked = true;
+    const message =
+      error instanceof SyntaxError
+        ? "Saved Brain.exe data is corrupted. It was left unchanged, and changes in this session will not be saved."
+        : "Brain.exe could not access saved data in this browser. Changes in this session will not be saved.";
+    showPersistenceStatus(message);
+    console.error("Could not load saved Brain.exe data.", error);
+    return false;
+  }
+
+  if (!isValidSavedDeckData(savedData)) {
+    persistenceWritesBlocked = true;
+    showPersistenceStatus(
+      "Saved Brain.exe data has an invalid format. It was left unchanged, and changes in this session will not be saved."
+    );
+    console.error("Saved Brain.exe data failed structure validation.");
+    return false;
+  }
+
+  decks.length = 0;
+  for (const savedDeck of savedData.decks) {
+    decks.push({
+      id: savedDeck.id,
+      name: savedDeck.name,
+      cards: savedDeck.cards.map((flashcard) => ({
+        id: flashcard.id,
+        question: flashcard.question,
+        answer: flashcard.answer,
+      })),
+    });
+  }
+
+  const selectedDeckIsValid =
+    typeof savedData.selectedDeckId === "string" &&
+    decks.some((deck) => deck.id === savedData.selectedDeckId);
+  selectedDeckId = selectedDeckIsValid ? savedData.selectedDeckId : null;
+
+  if (
+    savedData.selectedDeckId !== null &&
+    savedData.selectedDeckId !== undefined &&
+    !selectedDeckIsValid
+  ) {
+    console.warn(
+      "Saved selected deck ID was not found; no deck was selected:",
+      savedData.selectedDeckId
+    );
+  }
+
+  nextDeckId = getNextGeneratedId(
+    "deck",
+    decks.map((deck) => deck.id)
+  );
+  const flashcardIds = [];
+  for (const deck of decks) {
+    for (const flashcard of deck.cards) {
+      flashcardIds.push(flashcard.id);
+    }
+  }
+  nextFlashcardId = getNextGeneratedId("card", flashcardIds);
+  if (
+    Number.isSafeInteger(savedData.nextDeckId) &&
+    savedData.nextDeckId > nextDeckId
+  ) {
+    nextDeckId = savedData.nextDeckId;
+  }
+  if (
+    Number.isSafeInteger(savedData.nextFlashcardId) &&
+    savedData.nextFlashcardId > nextFlashcardId
+  ) {
+    nextFlashcardId = savedData.nextFlashcardId;
+  }
+
+  const selectedDeck = getSelectedDeck();
+  deckStudyOrder = selectedDeck ? selectedDeck.cards.slice() : [];
+  studyOrder = deckStudyOrder.slice();
+  currentFlashcardIndex = 0;
+  isShowingAnswer = false;
+  clearFlashcardSearch();
+  renderDeckOptions();
+  console.log("Loaded saved Brain.exe data:", {
+    deckCount: decks.length,
+    flashcardCount: flashcardIds.length,
+    selectedDeckId,
+  });
+  return true;
+}
+
+// Persist canonical card order only; filtering and shuffled study state stay temporary.
+function saveDecks() {
+  if (persistenceWritesBlocked) {
+    showPersistenceStatus(
+      persistenceStatusMessage ||
+        "Saved Brain.exe data could not be loaded safely. Existing storage was left unchanged, and changes in this session will not be saved."
+    );
+    return false;
+  }
+
+  try {
+    const savedData = {
+      decks: decks.map((deck) => ({
+        id: deck.id,
+        name: deck.name,
+        cards: deck.cards.map((flashcard) => ({
+          id: flashcard.id,
+          question: flashcard.question,
+          answer: flashcard.answer,
+        })),
+      })),
+      selectedDeckId,
+      nextDeckId,
+      nextFlashcardId,
+    };
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(savedData));
+    console.log("Saved Brain.exe data:", {
+      deckCount: decks.length,
+      flashcardCount: decks.reduce(
+        (total, deck) => total + deck.cards.length,
+        0
+      ),
+      selectedDeckId,
+    });
+
+    if (persistenceStatusMessage) {
+      persistenceStatusMessage = "";
+      updateStatus("Brain.exe changes were saved to this browser.");
+    }
+    return true;
+  } catch (error) {
+    const message =
+      error && error.name === "QuotaExceededError"
+        ? "Browser storage is full. Changes are available for this session but may be lost when you leave."
+        : "Brain.exe could not save changes to this browser. Changes are available for this session but may be lost when you leave.";
+    showPersistenceStatus(message);
+    console.error("Could not save Brain.exe data.", error);
+    return false;
+  }
 }
 
 function getDeckNameError(rawName) {
@@ -408,7 +669,13 @@ function renderCurrentFlashcard(announcementPrefix = "", announce = true) {
 
 // Log the current in-memory state to help inspect deck creation while learning.
 function logDeckState() {
-  console.log("Decks:", decks);
+  console.log(
+    "Deck and flashcard counts:",
+    decks.map((deck) => ({
+      deckId: deck.id,
+      flashcardCount: deck.cards.length,
+    }))
+  );
   console.log("Selected deck ID:", selectedDeckId);
 }
 
@@ -453,6 +720,7 @@ function createDeck() {
   deckCreationFeedback.textContent =
     `Created and selected the "${deck.name}" deck.`;
   logDeckState();
+  saveDecks();
 }
 
 // Clear validation as soon as the user fixes the current input problem.
@@ -555,6 +823,7 @@ function handleRenameDeckSubmit(event) {
   renameDeckDialog.close();
   renderCurrentFlashcard(`Renamed deck to "${selectedDeck.name}". `);
   logDeckState();
+  saveDecks();
 }
 
 function handleRenameDeckNameInput() {
@@ -595,7 +864,7 @@ function openDeleteDeckDialog() {
     selectedDeck.cards.length === 1 ? "flashcard" : "flashcards";
   deleteDeckDialog.showModal();
   cancelDeleteDeckButton.focus();
-  console.log("Requested deletion confirmation for deck:", selectedDeck);
+  console.log("Requested deletion confirmation for deck ID:", selectedDeck.id);
 }
 
 function confirmDeleteDeck() {
@@ -643,8 +912,12 @@ function confirmDeleteDeck() {
   deckCreationFeedback.textContent =
     `Deleted the "${deletedDeck.name}" deck and ${deletedCardCount} ` +
     `${deletedCardCount === 1 ? "flashcard" : "flashcards"}.`;
-  console.log("Deleted deck and its flashcards:", deletedDeck);
+  console.log("Deleted deck ID and flashcard count:", {
+    deckId: deletedDeck.id,
+    flashcardCount: deletedCardCount,
+  });
   logDeckState();
+  saveDecks();
 }
 
 // Switch the active deck when the user chooses a different dropdown option.
@@ -661,6 +934,7 @@ function selectDeck() {
     selectedDeck ? `Selected the "${selectedDeck.name}" deck. ` : ""
   );
   logDeckState();
+  saveDecks();
 }
 
 function handleFlashcardFormSubmit(event) {
@@ -718,9 +992,10 @@ function handleFlashcardFormSubmit(event) {
 
   flashcardCreationFeedback.textContent =
     `Flashcard added to the "${selectedDeck.name}" deck.`;
-  console.log("Created flashcard:", flashcard);
-  console.log("Updated selected deck:", selectedDeck);
+  console.log("Created flashcard ID:", flashcard.id);
+  console.log("Updated deck flashcard count:", selectedDeck.cards.length);
   logDeckState();
+  saveDecks();
   questionInput.focus();
 }
 
@@ -741,7 +1016,10 @@ function openEditFlashcardDialog() {
   editFlashcardFeedback.textContent = "";
   editFlashcardDialog.showModal();
   editQuestionInput.focus();
-  console.log("Opened flashcard for editing:", displayedFlashcard);
+  console.log(
+    "Opened flashcard for editing; card ID:",
+    displayedFlashcard.id
+  );
 }
 
 function handleEditFlashcardSubmit(event) {
@@ -797,9 +1075,9 @@ function handleEditFlashcardSubmit(event) {
   editFlashcardDialog.close();
   renderCurrentFlashcard("Flashcard updated successfully. ");
   editFlashcardFeedback.textContent = "Flashcard updated successfully.";
-  console.log("Updated flashcard:", flashcard);
-  console.log("Deck containing the updated flashcard:", deck);
-  console.log("Study order remains unchanged:", studyOrder);
+  console.log("Updated flashcard ID:", flashcard.id);
+  console.log("Deck containing the updated flashcard ID:", deck.id);
+  saveDecks();
 }
 
 function openDeleteFlashcardDialog() {
@@ -862,9 +1140,13 @@ function confirmDeleteFlashcard() {
   deleteFlashcardDialog.close();
   renderCurrentFlashcard("Flashcard deleted successfully. ");
   deleteFlashcardFeedback.textContent = "Flashcard deleted successfully.";
-  console.log("Deleted flashcard:", deletedFlashcard);
-  console.log("Updated deck after flashcard deletion:", deck);
-  console.log("Remaining study order:", studyOrder);
+  console.log("Deleted flashcard ID:", deletedFlashcard.id);
+  console.log("Updated deck flashcard count:", deck.cards.length);
+  console.log(
+    "Remaining study order IDs:",
+    studyOrder.map((flashcard) => flashcard.id)
+  );
+  saveDecks();
 }
 
 // Move through the study order, wrapping at either end of the deck.
@@ -931,7 +1213,10 @@ function shuffleStudyOrder() {
   currentFlashcardIndex = 0;
   isShowingAnswer = false;
   renderCurrentFlashcard("Cards shuffled. ");
-  console.log("Shuffled study order:", studyOrder);
+  console.log(
+    "Shuffled study order IDs:",
+    studyOrder.map((flashcard) => flashcard.id)
+  );
 }
 
 // Connect the deck controls and form to their beginner-friendly handlers.
@@ -1036,6 +1321,10 @@ editFlashcardDialog.addEventListener("close", () => {
   pendingEditFlashcardId = null;
 });
 
-// Set the initial empty-deck message and log the starting application state.
+// Load saved decks before rendering the selected deck and study controls.
+loadDecks();
 renderCurrentFlashcard();
 logDeckState();
+if (persistenceStatusMessage) {
+  updateStatus(persistenceStatusMessage);
+}
