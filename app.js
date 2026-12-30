@@ -535,6 +535,15 @@ function clearFlashcardCreationFeedback() {
   flashcardCreationFeedback.textContent = "";
 }
 
+function clearDeckScopedFeedback() {
+  clearDeckCreationFeedback();
+  clearFlashcardCreationFeedback();
+  clearFlashcardFieldError(questionInput, questionValidationMessage);
+  clearFlashcardFieldError(answerInput, answerValidationMessage);
+  editFlashcardFeedback.textContent = "";
+  deleteFlashcardFeedback.textContent = "";
+}
+
 function handleFlashcardFieldInvalid(input, messageElement, fieldName) {
   clearFlashcardCreationFeedback();
   showFlashcardFieldError(
@@ -693,6 +702,7 @@ function createDeck() {
   }
 
   clearDeckNameError();
+  clearDeckScopedFeedback();
 
   const deck = {
     id: `deck-${nextDeckId}`,
@@ -901,8 +911,7 @@ function confirmDeleteDeck() {
   studyOrder = deckStudyOrder.slice();
   isShowingAnswer = false;
 
-  clearDeckCreationFeedback();
-  clearFlashcardCreationFeedback();
+  clearDeckScopedFeedback();
   deleteWasConfirmed = true;
   deleteDeckDialog.close();
   renderCurrentFlashcard(
@@ -925,6 +934,7 @@ function selectDeck() {
   selectedDeckId = deckSelect.value || null;
   currentFlashcardIndex = 0;
   const selectedDeck = getSelectedDeck();
+  clearDeckScopedFeedback();
   clearFlashcardSearch();
   deckStudyOrder = selectedDeck ? selectedDeck.cards.slice() : [];
   studyOrder = deckStudyOrder.slice();
