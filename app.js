@@ -4,6 +4,8 @@ let selectedDeckId = null;
 let nextDeckId = 1;
 let nextFlashcardId = 1;
 let currentFlashcardIndex = 0;
+let studyOrder = [];
+let isShowingAnswer = false;
 
 // Get the existing page elements so the controls can update the interface.
 const deckSelect = document.getElementById("deck-select");
@@ -22,6 +24,7 @@ const previousCardButton = document.getElementById("previous-card-button");
 const flipCardButton = document.getElementById("flip-card-button");
 const nextCardButton = document.getElementById("next-card-button");
 const shuffleCardsButton = document.getElementById("shuffle-cards-button");
+const flashcardDisplay = document.getElementById("flashcard-display");
 const flashcardSideHeading = document.getElementById("flashcard-side-heading");
 const flashcardContent = document.getElementById("flashcard-content");
 const appStatusMessage = document.getElementById("app-status-message");
@@ -129,34 +132,48 @@ function handleFlashcardFieldInput(input, messageElement, fieldName) {
   }
 }
 
-// Enable only the controls that make sense for the selected deck.
-function updateSelectedDeckView() {
+// Render the selected card, update its counter, and announce the full card once.
+function renderCurrentFlashcard(announcementPrefix = "") {
   const selectedDeck = getSelectedDeck();
   const hasSelectedDeck = selectedDeck !== null;
   const hasCards = hasSelectedDeck && selectedDeck.cards.length > 0;
 
+  if (!selectedDeck) {
+    studyOrder = [];
+  } else if (studyOrder.length !== selectedDeck.cards.length) {
+    studyOrder = selectedDeck.cards.slice();
+  }
+
+  const hasMultipleCards = hasCards && selectedDeck.cards.length > 1;
   questionInput.disabled = !hasSelectedDeck;
   answerInput.disabled = !hasSelectedDeck;
   addFlashcardButton.disabled = !hasSelectedDeck;
   searchInput.disabled = !hasCards;
-  previousCardButton.disabled = !hasCards;
+  previousCardButton.disabled = !hasMultipleCards;
   flipCardButton.disabled = !hasCards;
-  nextCardButton.disabled = !hasCards;
-  shuffleCardsButton.disabled = !hasCards;
-
-  flashcardSideHeading.textContent = "Question";
+  nextCardButton.disabled = !hasMultipleCards;
+  shuffleCardsButton.disabled = !hasMultipleCards;
+  isShowingAnswer = hasCards && isShowingAnswer;
+  flashcardDisplay.classList.toggle("is-answer", isShowingAnswer);
 
   if (!selectedDeck) {
+    currentFlashcardIndex = 0;
+    flashcardSideHeading.textContent = "Question";
     flashcardContent.textContent = "Choose a deck to see its flashcards.";
     cardCounter.textContent = "Card 0 of 0.";
+    appStatusMessage.textContent =
+      `${announcementPrefix}No deck selected. Card 0 of 0. ${flashcardContent.textContent}`;
     return;
   }
 
   if (!hasCards) {
     currentFlashcardIndex = 0;
+    flashcardSideHeading.textContent = "Question";
     flashcardContent.textContent =
       `"${selectedDeck.name}" is empty. Add a flashcard to get started.`;
     cardCounter.textContent = "Card 0 of 0.";
+    appStatusMessage.textContent =
+      `${announcementPrefix}No cards in "${selectedDeck.name}". Card 0 of 0. ${flashcardContent.textContent}`;
     return;
   }
 
@@ -167,10 +184,18 @@ function updateSelectedDeckView() {
     currentFlashcardIndex = 0;
   }
 
-  const currentFlashcard = selectedDeck.cards[currentFlashcardIndex];
-  cardCounter.textContent =
-    `Card ${currentFlashcardIndex + 1} of ${selectedDeck.cards.length}.`;
-  flashcardContent.textContent = currentFlashcard.question;
+  const currentFlashcard = studyOrder[currentFlashcardIndex];
+  const side = isShowingAnswer ? "Answer" : "Question";
+  const displayedContent = isShowingAnswer
+    ? currentFlashcard.answer
+    : currentFlashcard.question;
+
+  flashcardSideHeading.textContent = side;
+  flashcardContent.textContent = displayedContent;
+  const position = `Card ${currentFlashcardIndex + 1} of ${studyOrder.length}.`;
+  cardCounter.textContent = position;
+  appStatusMessage.textContent =
+    `${announcementPrefix}${side} side. ${position} ${displayedContent}`;
 }
 
 // Log the current in-memory state to help inspect deck creation while learning.
@@ -210,9 +235,11 @@ function createDeck() {
   deckSelect.value = deck.id;
   selectedDeckId = deck.id;
   currentFlashcardIndex = 0;
+  studyOrder = deck.cards.slice();
+  isShowingAnswer = false;
   newDeckNameInput.value = "";
 
-  updateSelectedDeckView();
+  renderCurrentFlashcard(`Created and selected the "${deck.name}" deck. `);
   deckCreationFeedback.textContent =
     `Created and selected the "${deck.name}" deck.`;
   logDeckState();
@@ -240,12 +267,11 @@ function selectDeck() {
   selectedDeckId = deckSelect.value || null;
   currentFlashcardIndex = 0;
   const selectedDeck = getSelectedDeck();
+  studyOrder = selectedDeck ? selectedDeck.cards.slice() : [];
+  isShowingAnswer = false;
 
-  updateSelectedDeckView();
-  updateStatus(
-    selectedDeck
-      ? `Selected the "${selectedDeck.name}" deck.`
-      : "No deck is selected."
+  renderCurrentFlashcard(
+    selectedDeck ? `Selected the "${selectedDeck.name}" deck. ` : ""
   );
   logDeckState();
 }
@@ -293,12 +319,14 @@ function handleFlashcardFormSubmit(event) {
   };
   nextFlashcardId += 1;
   selectedDeck.cards.push(flashcard);
-  currentFlashcardIndex = selectedDeck.cards.length - 1;
+  studyOrder.push(flashcard);
+  currentFlashcardIndex = studyOrder.length - 1;
+  isShowingAnswer = false;
 
   flashcardForm.reset();
   clearFlashcardFieldError(questionInput, questionValidationMessage);
   clearFlashcardFieldError(answerInput, answerValidationMessage);
-  updateSelectedDeckView();
+  renderCurrentFlashcard("Flashcard added. ");
 
   flashcardCreationFeedback.textContent =
     `Flashcard added to the "${selectedDeck.name}" deck.`;
@@ -306,6 +334,62 @@ function handleFlashcardFormSubmit(event) {
   console.log("Updated selected deck:", selectedDeck);
   logDeckState();
   questionInput.focus();
+}
+
+// Move through the study order, wrapping at either end of the deck.
+function showNextCard() {
+  if (studyOrder.length === 0) {
+    return;
+  }
+
+  currentFlashcardIndex = (currentFlashcardIndex + 1) % studyOrder.length;
+  isShowingAnswer = false;
+  renderCurrentFlashcard();
+  console.log("Moved to next card:", currentFlashcardIndex);
+}
+
+function showPreviousCard() {
+  if (studyOrder.length === 0) {
+    return;
+  }
+
+  currentFlashcardIndex =
+    (currentFlashcardIndex - 1 + studyOrder.length) % studyOrder.length;
+  isShowingAnswer = false;
+  renderCurrentFlashcard();
+  console.log("Moved to previous card:", currentFlashcardIndex);
+}
+
+// Flip the visible side of the current card without moving keyboard focus.
+function flipCurrentCard() {
+  if (studyOrder.length === 0) {
+    return;
+  }
+
+  isShowingAnswer = !isShowingAnswer;
+  renderCurrentFlashcard();
+  console.log("Showing answer:", isShowingAnswer);
+}
+
+// Shuffle only the study-order copy; deck.cards remains in its saved order.
+function shuffleStudyOrder() {
+  if (studyOrder.length < 2) {
+    return;
+  }
+
+  // Fisher-Yates chooses one remaining position and swaps it into each slot.
+  for (let index = studyOrder.length - 1; index > 0; index -= 1) {
+    const randomIndex = Math.floor(Math.random() * (index + 1));
+    [studyOrder[index], studyOrder[randomIndex]] = [
+      studyOrder[randomIndex],
+      studyOrder[index],
+    ];
+  }
+
+  currentFlashcardIndex = 0;
+  isShowingAnswer = false;
+  renderCurrentFlashcard("Cards shuffled. ");
+  console.log("Shuffled study order:", studyOrder);
 }
 
 // Connect the deck controls and form to their beginner-friendly handlers.
@@ -333,7 +417,11 @@ answerInput.addEventListener("input", () => {
   handleFlashcardFieldInput(answerInput, answerValidationMessage, "Answer");
 });
 flashcardForm.addEventListener("submit", handleFlashcardFormSubmit);
+previousCardButton.addEventListener("click", showPreviousCard);
+nextCardButton.addEventListener("click", showNextCard);
+flipCardButton.addEventListener("click", flipCurrentCard);
+shuffleCardsButton.addEventListener("click", shuffleStudyOrder);
 
 // Set the initial empty-deck message and log the starting application state.
-updateSelectedDeckView();
+renderCurrentFlashcard();
 logDeckState();

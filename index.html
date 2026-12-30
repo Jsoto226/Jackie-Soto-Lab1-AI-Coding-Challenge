@@ -35,7 +35,7 @@
           </div>
           <button id="create-deck-button" type="button">Create deck</button>
         </div>
-        <p id="deck-creation-feedback" class="deck-creation-feedback" role="status"></p>
+        <p id="deck-creation-feedback" class="deck-creation-feedback"></p>
       </section>
 
       <section aria-labelledby="flashcard-entry-heading">
@@ -64,7 +64,7 @@
             <p id="answer-validation-message" class="field-error" hidden></p>
           </div>
           <button id="add-flashcard-button" type="submit">Add flashcard</button>
-          <p id="flashcard-creation-feedback" class="flashcard-creation-feedback" role="status"></p>
+          <p id="flashcard-creation-feedback" class="flashcard-creation-feedback"></p>
         </form>
       </section>
 
@@ -81,10 +81,10 @@
           <p id="flashcard-content">Choose a deck to see its flashcards.</p>
         </article>
 
-        <p id="app-status" role="status">
+        <p id="app-status" class="visually-hidden" role="status">
           <span id="app-status-message">Ready.</span>
-          <span id="card-counter">Card 0 of 0.</span>
         </p>
+        <p id="card-counter">Card 0 of 0.</p>
 
         <nav aria-label="Flashcard controls">
           <button id="previous-card-button" type="button">Previous</button>
