@@ -5,11 +5,17 @@ let nextDeckId = 1;
 let nextFlashcardId = 1;
 let currentFlashcardIndex = 0;
 let studyOrder = [];
+let deckStudyOrder = [];
+let activeSearchTerm = "";
+let searchAnnouncementTimeout = null;
 let isShowingAnswer = false;
 let pendingDeleteDeckId = null;
 let deleteWasConfirmed = false;
 let pendingEditDeckId = null;
 let pendingEditFlashcardId = null;
+let pendingDeleteFlashcardDeckId = null;
+let pendingDeleteFlashcardId = null;
+let deleteFlashcardWasConfirmed = false;
 
 // Get the existing page elements so the controls can update the interface.
 const deckSelect = document.getElementById("deck-select");
@@ -41,6 +47,12 @@ const answerValidationMessage = document.getElementById("answer-validation-messa
 const addFlashcardButton = document.getElementById("add-flashcard-button");
 const flashcardCreationFeedback = document.getElementById("flashcard-creation-feedback");
 const searchInput = document.getElementById("flashcard-search");
+const flashcardSearchForm = document.getElementById("flashcard-search-form");
+const clearSearchButton = document.getElementById("clear-search-button");
+const searchResultsCount = document.getElementById("search-results-count");
+const searchResultsAnnouncement = document.getElementById(
+  "search-results-announcement"
+);
 const previousCardButton = document.getElementById("previous-card-button");
 const flipCardButton = document.getElementById("flip-card-button");
 const nextCardButton = document.getElementById("next-card-button");
@@ -61,6 +73,22 @@ const cancelEditFlashcardButton = document.getElementById(
 const editFlashcardFeedback = document.getElementById(
   "edit-flashcard-feedback"
 );
+const deleteFlashcardButton = document.getElementById("delete-flashcard-button");
+const deleteFlashcardDialog = document.getElementById(
+  "delete-flashcard-dialog"
+);
+const deleteFlashcardQuestion = document.getElementById(
+  "delete-flashcard-question"
+);
+const cancelDeleteFlashcardButton = document.getElementById(
+  "cancel-delete-flashcard-button"
+);
+const confirmDeleteFlashcardButton = document.getElementById(
+  "confirm-delete-flashcard-button"
+);
+const deleteFlashcardFeedback = document.getElementById(
+  "delete-flashcard-feedback"
+);
 const appStatusMessage = document.getElementById("app-status-message");
 const cardCounter = document.getElementById("card-counter");
 const flashcardForm = document.getElementById("flashcard-form");
@@ -68,6 +96,111 @@ const flashcardForm = document.getElementById("flashcard-form");
 // Find the selected deck and send updates to the page's accessible status area.
 function getSelectedDeck() {
   return decks.find((deck) => deck.id === selectedDeckId) || null;
+}
+
+function flashcardMatchesSearch(flashcard) {
+  if (!activeSearchTerm) {
+    return true;
+  }
+
+  return (
+    flashcard.question.toLowerCase().includes(activeSearchTerm) ||
+    flashcard.answer.toLowerCase().includes(activeSearchTerm)
+  );
+}
+
+function getFilteredStudyOrder() {
+  return deckStudyOrder.filter(flashcardMatchesSearch);
+}
+
+function updateStudyOrderForActiveSearch(
+  preferredIndex = 0,
+  preferredFlashcardId = null
+) {
+  const selectedDeck = getSelectedDeck();
+  studyOrder = selectedDeck ? getFilteredStudyOrder() : [];
+
+  if (studyOrder.length === 0) {
+    currentFlashcardIndex = 0;
+    return;
+  }
+
+  const preferredIndexInResults = preferredFlashcardId
+    ? studyOrder.findIndex((card) => card.id === preferredFlashcardId)
+    : -1;
+
+  currentFlashcardIndex =
+    preferredIndexInResults >= 0
+      ? preferredIndexInResults
+      : Math.min(Math.max(preferredIndex, 0), studyOrder.length - 1);
+}
+
+function clearFlashcardSearch() {
+  if (searchAnnouncementTimeout !== null) {
+    clearTimeout(searchAnnouncementTimeout);
+    searchAnnouncementTimeout = null;
+  }
+
+  searchInput.value = "";
+  activeSearchTerm = "";
+  searchResultsAnnouncement.textContent = "";
+}
+
+function handleFlashcardSearchInput() {
+  const searchTerm = searchInput.value.trim().toLowerCase();
+
+  if (searchTerm === activeSearchTerm) {
+    const selectedDeck = getSelectedDeck();
+    clearSearchButton.disabled =
+      !selectedDeck ||
+      selectedDeck.cards.length === 0 ||
+      searchInput.value.length === 0;
+    return;
+  }
+
+  activeSearchTerm = searchTerm;
+  updateStudyOrderForActiveSearch(0);
+  currentFlashcardIndex = 0;
+  isShowingAnswer = false;
+  renderCurrentFlashcard("", false);
+  announceSearchResultsAfterPause();
+  console.log("Filtered flashcards with search:", searchTerm);
+  console.log("Matching flashcards:", studyOrder);
+}
+
+function clearFlashcardSearchInput() {
+  searchInput.value = "";
+  handleFlashcardSearchInput();
+  searchInput.focus();
+}
+
+function updateSearchResultsCount() {
+  const selectedDeck = getSelectedDeck();
+  const totalCount = selectedDeck ? selectedDeck.cards.length : 0;
+  const matchingCount = selectedDeck ? studyOrder.length : 0;
+  const matchingLabel = matchingCount === 1 ? "flashcard" : "flashcards";
+
+  searchResultsCount.textContent =
+    `${matchingCount} matching ${matchingLabel} of ${totalCount} total.`;
+}
+
+function announceSearchResultsAfterPause() {
+  if (searchAnnouncementTimeout !== null) {
+    clearTimeout(searchAnnouncementTimeout);
+  }
+
+  searchAnnouncementTimeout = setTimeout(() => {
+    const selectedDeck = getSelectedDeck();
+    const totalCount = selectedDeck ? selectedDeck.cards.length : 0;
+    const matchingCount = selectedDeck ? studyOrder.length : 0;
+    const matchingLabel = matchingCount === 1 ? "flashcard" : "flashcards";
+
+    searchResultsAnnouncement.textContent = activeSearchTerm
+      ? `Search results for "${searchInput.value.trim()}": ${matchingCount} ` +
+          `matching ${matchingLabel} of ${totalCount} total.`
+      : `Search cleared. Showing all ${totalCount} flashcards.`;
+    searchAnnouncementTimeout = null;
+  }, 300);
 }
 
 function updateStatus(message) {
@@ -180,57 +313,79 @@ function handleEditFlashcardFieldInput(input, messageElement, fieldName) {
   }
 }
 
-// Render the selected card, update its counter, and announce the full card once.
-function renderCurrentFlashcard(announcementPrefix = "") {
+// Render the current filtered card and update only the statuses that changed.
+function renderCurrentFlashcard(announcementPrefix = "", announce = true) {
   const selectedDeck = getSelectedDeck();
   const hasSelectedDeck = selectedDeck !== null;
-  const hasCards = hasSelectedDeck && selectedDeck.cards.length > 0;
+  const hasDeckCards = hasSelectedDeck && selectedDeck.cards.length > 0;
 
-  renameDeckButton.disabled = !hasSelectedDeck;
-  deleteDeckButton.disabled = !hasSelectedDeck;
   if (!selectedDeck) {
+    deckStudyOrder = [];
     studyOrder = [];
-  } else if (studyOrder.length !== selectedDeck.cards.length) {
-    studyOrder = selectedDeck.cards.slice();
   }
 
-  const hasMultipleCards = hasCards && selectedDeck.cards.length > 1;
+  const hasStudyCards = studyOrder.length > 0;
+  renameDeckButton.disabled = !hasSelectedDeck;
+  deleteDeckButton.disabled = !hasSelectedDeck;
+  const hasMultipleCards = hasStudyCards && studyOrder.length > 1;
   questionInput.disabled = !hasSelectedDeck;
   answerInput.disabled = !hasSelectedDeck;
   addFlashcardButton.disabled = !hasSelectedDeck;
-  editFlashcardButton.disabled = !hasCards;
-  searchInput.disabled = !hasCards;
+  editFlashcardButton.disabled = !hasStudyCards;
+  deleteFlashcardButton.disabled = !hasStudyCards;
+  searchInput.disabled = !hasDeckCards;
+  clearSearchButton.disabled =
+    !hasDeckCards || searchInput.value.length === 0;
   previousCardButton.disabled = !hasMultipleCards;
-  flipCardButton.disabled = !hasCards;
+  flipCardButton.disabled = !hasStudyCards;
   nextCardButton.disabled = !hasMultipleCards;
   shuffleCardsButton.disabled = !hasMultipleCards;
-  isShowingAnswer = hasCards && isShowingAnswer;
+  isShowingAnswer = hasStudyCards && isShowingAnswer;
   flashcardDisplay.classList.toggle("is-answer", isShowingAnswer);
+  updateSearchResultsCount();
 
   if (!selectedDeck) {
     currentFlashcardIndex = 0;
     flashcardSideHeading.textContent = "Question";
     flashcardContent.textContent = "Choose a deck to see its flashcards.";
     cardCounter.textContent = "Card 0 of 0.";
-    appStatusMessage.textContent =
-      `${announcementPrefix}No deck selected. Card 0 of 0. ${flashcardContent.textContent}`;
+    if (announce) {
+      appStatusMessage.textContent =
+        `${announcementPrefix}No deck selected. Card 0 of 0. ${flashcardContent.textContent}`;
+    }
     return;
   }
 
-  if (!hasCards) {
+  if (!hasDeckCards) {
     currentFlashcardIndex = 0;
     flashcardSideHeading.textContent = "Question";
     flashcardContent.textContent =
       `"${selectedDeck.name}" is empty. Add a flashcard to get started.`;
     cardCounter.textContent = "Card 0 of 0.";
-    appStatusMessage.textContent =
-      `${announcementPrefix}No cards in "${selectedDeck.name}". Card 0 of 0. ${flashcardContent.textContent}`;
+    if (announce) {
+      appStatusMessage.textContent =
+        `${announcementPrefix}No cards in "${selectedDeck.name}". Card 0 of 0. ${flashcardContent.textContent}`;
+    }
+    return;
+  }
+
+  if (!hasStudyCards) {
+    currentFlashcardIndex = 0;
+    flashcardSideHeading.textContent = "No matches";
+    flashcardContent.textContent =
+      `No flashcards match "${searchInput.value.trim()}". ` +
+      "Try a different search or clear it.";
+    cardCounter.textContent = "Card 0 of 0.";
+    if (announce) {
+      appStatusMessage.textContent =
+        `${announcementPrefix}No matching flashcards. ${flashcardContent.textContent}`;
+    }
     return;
   }
 
   if (
     currentFlashcardIndex < 0 ||
-    currentFlashcardIndex >= selectedDeck.cards.length
+    currentFlashcardIndex >= studyOrder.length
   ) {
     currentFlashcardIndex = 0;
   }
@@ -245,8 +400,10 @@ function renderCurrentFlashcard(announcementPrefix = "") {
   flashcardContent.textContent = displayedContent;
   const position = `Card ${currentFlashcardIndex + 1} of ${studyOrder.length}.`;
   cardCounter.textContent = position;
-  appStatusMessage.textContent =
-    `${announcementPrefix}${side} side. ${position} ${displayedContent}`;
+  if (announce) {
+    appStatusMessage.textContent =
+      `${announcementPrefix}${side} side. ${position} ${displayedContent}`;
+  }
 }
 
 // Log the current in-memory state to help inspect deck creation while learning.
@@ -286,7 +443,9 @@ function createDeck() {
   deckSelect.value = deck.id;
   selectedDeckId = deck.id;
   currentFlashcardIndex = 0;
-  studyOrder = deck.cards.slice();
+  clearFlashcardSearch();
+  deckStudyOrder = deck.cards.slice();
+  studyOrder = deckStudyOrder.slice();
   isShowingAnswer = false;
   newDeckNameInput.value = "";
 
@@ -468,7 +627,9 @@ function confirmDeleteDeck() {
   selectedDeckId = nextDeck ? nextDeck.id : null;
   deckSelect.value = selectedDeckId || "";
   currentFlashcardIndex = 0;
-  studyOrder = nextDeck ? nextDeck.cards.slice() : [];
+  clearFlashcardSearch();
+  deckStudyOrder = nextDeck ? nextDeck.cards.slice() : [];
+  studyOrder = deckStudyOrder.slice();
   isShowingAnswer = false;
 
   clearDeckCreationFeedback();
@@ -491,7 +652,9 @@ function selectDeck() {
   selectedDeckId = deckSelect.value || null;
   currentFlashcardIndex = 0;
   const selectedDeck = getSelectedDeck();
-  studyOrder = selectedDeck ? selectedDeck.cards.slice() : [];
+  clearFlashcardSearch();
+  deckStudyOrder = selectedDeck ? selectedDeck.cards.slice() : [];
+  studyOrder = deckStudyOrder.slice();
   isShowingAnswer = false;
 
   renderCurrentFlashcard(
@@ -544,8 +707,8 @@ function handleFlashcardFormSubmit(event) {
   };
   nextFlashcardId += 1;
   selectedDeck.cards.push(flashcard);
-  studyOrder.push(flashcard);
-  currentFlashcardIndex = studyOrder.length - 1;
+  deckStudyOrder.push(flashcard);
+  updateStudyOrderForActiveSearch(currentFlashcardIndex, flashcard.id);
   isShowingAnswer = false;
 
   flashcardForm.reset();
@@ -629,6 +792,7 @@ function handleEditFlashcardSubmit(event) {
 
   flashcard.question = editQuestionInput.value.trim();
   flashcard.answer = editAnswerInput.value.trim();
+  updateStudyOrderForActiveSearch(currentFlashcardIndex, flashcard.id);
   isShowingAnswer = false;
   editFlashcardDialog.close();
   renderCurrentFlashcard("Flashcard updated successfully. ");
@@ -636,6 +800,71 @@ function handleEditFlashcardSubmit(event) {
   console.log("Updated flashcard:", flashcard);
   console.log("Deck containing the updated flashcard:", deck);
   console.log("Study order remains unchanged:", studyOrder);
+}
+
+function openDeleteFlashcardDialog() {
+  const selectedDeck = getSelectedDeck();
+  const displayedFlashcard = studyOrder[currentFlashcardIndex];
+
+  if (!selectedDeck || !displayedFlashcard) {
+    return;
+  }
+
+  pendingDeleteFlashcardDeckId = selectedDeck.id;
+  pendingDeleteFlashcardId = displayedFlashcard.id;
+  deleteFlashcardWasConfirmed = false;
+  deleteFlashcardQuestion.textContent = displayedFlashcard.question;
+  deleteFlashcardDialog.showModal();
+  cancelDeleteFlashcardButton.focus();
+  console.log(
+    "Requested deletion confirmation for flashcard:",
+    displayedFlashcard
+  );
+}
+
+// Remove the confirmed card by ID and keep the nearest valid study position.
+function confirmDeleteFlashcard() {
+  const deck = decks.find((item) => item.id === pendingDeleteFlashcardDeckId);
+  const deckCardIndex = deck
+    ? deck.cards.findIndex((card) => card.id === pendingDeleteFlashcardId)
+    : -1;
+  const deckStudyOrderIndex = deckStudyOrder.findIndex(
+    (card) => card.id === pendingDeleteFlashcardId
+  );
+  const studyOrderIndex = studyOrder.findIndex(
+    (card) => card.id === pendingDeleteFlashcardId
+  );
+
+  if (
+    !deck ||
+    deckCardIndex === -1 ||
+    deckStudyOrderIndex === -1 ||
+    studyOrderIndex === -1
+  ) {
+    updateStatus("The flashcard could not be found. Nothing was deleted.");
+    console.warn(
+      "Could not delete flashcard; deck or flashcard ID was not found:",
+      pendingDeleteFlashcardDeckId,
+      pendingDeleteFlashcardId
+    );
+    deleteFlashcardDialog.close();
+    return;
+  }
+
+  const deletedFlashcard = deck.cards[deckCardIndex];
+  deck.cards.splice(deckCardIndex, 1);
+  deckStudyOrder.splice(deckStudyOrderIndex, 1);
+  updateStudyOrderForActiveSearch(studyOrderIndex);
+
+  isShowingAnswer = false;
+  deleteFlashcardWasConfirmed = true;
+  editFlashcardFeedback.textContent = "";
+  deleteFlashcardDialog.close();
+  renderCurrentFlashcard("Flashcard deleted successfully. ");
+  deleteFlashcardFeedback.textContent = "Flashcard deleted successfully.";
+  console.log("Deleted flashcard:", deletedFlashcard);
+  console.log("Updated deck after flashcard deletion:", deck);
+  console.log("Remaining study order:", studyOrder);
 }
 
 // Move through the study order, wrapping at either end of the deck.
@@ -688,6 +917,17 @@ function shuffleStudyOrder() {
     ];
   }
 
+  let matchingCardIndex = 0;
+  deckStudyOrder = deckStudyOrder.map((flashcard) => {
+    if (!flashcardMatchesSearch(flashcard)) {
+      return flashcard;
+    }
+
+    const shuffledFlashcard = studyOrder[matchingCardIndex];
+    matchingCardIndex += 1;
+    return shuffledFlashcard;
+  });
+
   currentFlashcardIndex = 0;
   isShowingAnswer = false;
   renderCurrentFlashcard("Cards shuffled. ");
@@ -739,6 +979,11 @@ answerInput.addEventListener("input", () => {
   handleFlashcardFieldInput(answerInput, answerValidationMessage, "Answer");
 });
 flashcardForm.addEventListener("submit", handleFlashcardFormSubmit);
+flashcardSearchForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+});
+searchInput.addEventListener("input", handleFlashcardSearchInput);
+clearSearchButton.addEventListener("click", clearFlashcardSearchInput);
 previousCardButton.addEventListener("click", showPreviousCard);
 nextCardButton.addEventListener("click", showNextCard);
 flipCardButton.addEventListener("click", flipCurrentCard);
@@ -754,6 +999,33 @@ editQuestionInput.addEventListener("input", () => {
 });
 editAnswerInput.addEventListener("input", () => {
   handleEditFlashcardFieldInput(editAnswerInput, editAnswerError, "Answer");
+});
+deleteFlashcardButton.addEventListener("click", openDeleteFlashcardDialog);
+confirmDeleteFlashcardButton.addEventListener("click", confirmDeleteFlashcard);
+cancelDeleteFlashcardButton.addEventListener("click", () => {
+  deleteFlashcardDialog.close();
+});
+deleteFlashcardDialog.addEventListener("close", () => {
+  if (!deleteFlashcardWasConfirmed) {
+    deleteFlashcardButton.focus();
+  } else {
+    const selectedDeck = getSelectedDeck();
+    if (selectedDeck && selectedDeck.cards.length === 0) {
+      questionInput.focus();
+    } else if (selectedDeck && studyOrder.length === 0) {
+      searchInput.focus();
+    } else {
+      deleteFlashcardButton.focus();
+    }
+  }
+
+  if (!deleteFlashcardWasConfirmed) {
+    console.log("Cancelled flashcard deletion.");
+  }
+
+  deleteFlashcardWasConfirmed = false;
+  pendingDeleteFlashcardDeckId = null;
+  pendingDeleteFlashcardId = null;
 });
 cancelEditFlashcardButton.addEventListener("click", () => {
   editFlashcardDialog.close();

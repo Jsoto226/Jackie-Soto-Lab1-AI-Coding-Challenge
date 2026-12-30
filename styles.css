@@ -246,6 +246,10 @@ button.destructive-button:disabled {
   opacity: 1;
 }
 
+button.destructive-button:disabled:hover {
+  box-shadow: none;
+}
+
 dialog {
   width: min(calc(100% - 2rem), 32rem);
   padding: clamp(1.25rem, 4vw, 2rem);
@@ -302,6 +306,11 @@ dialog h2 {
   box-shadow: 0 0.35rem 0.8rem rgb(91 33 182 / 22%);
 }
 
+#edit-flashcard-button:disabled:hover {
+  background: #766f86;
+  box-shadow: none;
+}
+
 #flashcard-form > div + div {
   margin-top: 1rem;
 }
@@ -310,10 +319,17 @@ dialog h2 {
   margin-top: 1rem;
 }
 
-#edit-flashcard-button {
+.flashcard-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.flashcard-actions button {
   width: min(100%, 16rem);
-  margin: 1.25rem auto 0;
+  flex: 1 1 12rem;
 }
 
 #edit-flashcard-form > div + div {
@@ -323,6 +339,17 @@ dialog h2 {
 #flashcard-search-form {
   width: min(100%, 34rem);
   margin: 0 auto 1.5rem;
+}
+
+#clear-search-button {
+  margin-top: 0.65rem;
+}
+
+#search-results-count {
+  margin: -1rem auto 1.5rem;
+  color: var(--color-dark-teal);
+  font-weight: 650;
+  text-align: center;
 }
 
 #flashcard-display {
@@ -429,6 +456,12 @@ nav[aria-label="Flashcard controls"] {
 
   .deck-actions button {
     flex: 1 1 100%;
+  }
+
+  .flashcard-actions button {
+    width: 100%;
+    max-width: none;
+    flex-basis: 100%;
   }
 
   #create-deck-button {

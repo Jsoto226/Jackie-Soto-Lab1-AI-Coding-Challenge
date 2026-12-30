@@ -117,7 +117,19 @@
         <form id="flashcard-search-form" role="search">
           <label for="flashcard-search">Search flashcards</label>
           <input id="flashcard-search" name="search" type="search">
+          <button id="clear-search-button" type="button" disabled>
+            Clear search
+          </button>
         </form>
+        <p id="search-results-count">
+          0 matching flashcards of 0 total.
+        </p>
+        <p
+          id="search-results-announcement"
+          class="visually-hidden"
+          role="status"
+          aria-atomic="true"
+        ></p>
 
         <article id="flashcard-display" aria-label="Current flashcard">
           <h3 id="flashcard-side-heading">Question</h3>
@@ -135,11 +147,26 @@
           <button id="next-card-button" type="button">Next</button>
           <button id="shuffle-cards-button" type="button">Shuffle</button>
         </nav>
-        <button id="edit-flashcard-button" type="button" disabled>
-          Edit flashcard
-        </button>
+        <div class="flashcard-actions">
+          <button id="edit-flashcard-button" type="button" disabled>
+            Edit flashcard
+          </button>
+          <button
+            id="delete-flashcard-button"
+            class="destructive-button"
+            type="button"
+            disabled
+          >
+            Delete flashcard
+          </button>
+        </div>
         <p
           id="edit-flashcard-feedback"
+          class="flashcard-creation-feedback"
+          role="status"
+        ></p>
+        <p
+          id="delete-flashcard-feedback"
           class="flashcard-creation-feedback"
           role="status"
         ></p>
@@ -179,6 +206,28 @@
           <button id="cancel-edit-flashcard-button" type="button">Cancel</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog
+      id="delete-flashcard-dialog"
+      aria-labelledby="delete-flashcard-heading"
+      aria-describedby="delete-flashcard-description"
+    >
+      <h2 id="delete-flashcard-heading">Delete flashcard?</h2>
+      <p id="delete-flashcard-description">
+        This question will be permanently deleted:
+        <q id="delete-flashcard-question"></q>
+      </p>
+      <div class="dialog-actions">
+        <button id="cancel-delete-flashcard-button" type="button">Cancel</button>
+        <button
+          id="confirm-delete-flashcard-button"
+          class="destructive-button"
+          type="button"
+        >
+          Delete flashcard
+        </button>
+      </div>
     </dialog>
   </body>
 </html>
