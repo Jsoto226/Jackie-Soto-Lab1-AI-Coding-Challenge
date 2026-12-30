@@ -135,7 +135,50 @@
           <button id="next-card-button" type="button">Next</button>
           <button id="shuffle-cards-button" type="button">Shuffle</button>
         </nav>
+        <button id="edit-flashcard-button" type="button" disabled>
+          Edit flashcard
+        </button>
+        <p
+          id="edit-flashcard-feedback"
+          class="flashcard-creation-feedback"
+          role="status"
+        ></p>
       </section>
     </main>
+
+    <dialog
+      id="edit-flashcard-dialog"
+      aria-labelledby="edit-flashcard-heading"
+    >
+      <form id="edit-flashcard-form" novalidate>
+        <h2 id="edit-flashcard-heading">Edit flashcard</h2>
+        <div>
+          <label for="edit-question-input">Question</label>
+          <textarea
+            id="edit-question-input"
+            name="question"
+            rows="3"
+            aria-describedby="edit-question-error"
+            required
+          ></textarea>
+          <p id="edit-question-error" class="field-error" hidden></p>
+        </div>
+        <div>
+          <label for="edit-answer-input">Answer</label>
+          <textarea
+            id="edit-answer-input"
+            name="answer"
+            rows="3"
+            aria-describedby="edit-answer-error"
+            required
+          ></textarea>
+          <p id="edit-answer-error" class="field-error" hidden></p>
+        </div>
+        <div class="dialog-actions">
+          <button type="submit">Save changes</button>
+          <button id="cancel-edit-flashcard-button" type="button">Cancel</button>
+        </div>
+      </form>
+    </dialog>
   </body>
 </html>

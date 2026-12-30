@@ -8,6 +8,8 @@ let studyOrder = [];
 let isShowingAnswer = false;
 let pendingDeleteDeckId = null;
 let deleteWasConfirmed = false;
+let pendingEditDeckId = null;
+let pendingEditFlashcardId = null;
 
 // Get the existing page elements so the controls can update the interface.
 const deckSelect = document.getElementById("deck-select");
@@ -46,6 +48,19 @@ const shuffleCardsButton = document.getElementById("shuffle-cards-button");
 const flashcardDisplay = document.getElementById("flashcard-display");
 const flashcardSideHeading = document.getElementById("flashcard-side-heading");
 const flashcardContent = document.getElementById("flashcard-content");
+const editFlashcardButton = document.getElementById("edit-flashcard-button");
+const editFlashcardDialog = document.getElementById("edit-flashcard-dialog");
+const editFlashcardForm = document.getElementById("edit-flashcard-form");
+const editQuestionInput = document.getElementById("edit-question-input");
+const editQuestionError = document.getElementById("edit-question-error");
+const editAnswerInput = document.getElementById("edit-answer-input");
+const editAnswerError = document.getElementById("edit-answer-error");
+const cancelEditFlashcardButton = document.getElementById(
+  "cancel-edit-flashcard-button"
+);
+const editFlashcardFeedback = document.getElementById(
+  "edit-flashcard-feedback"
+);
 const appStatusMessage = document.getElementById("app-status-message");
 const cardCounter = document.getElementById("card-counter");
 const flashcardForm = document.getElementById("flashcard-form");
@@ -151,6 +166,20 @@ function handleFlashcardFieldInput(input, messageElement, fieldName) {
   }
 }
 
+function handleEditFlashcardFieldInput(input, messageElement, fieldName) {
+  if (input.getAttribute("aria-invalid") !== "true") {
+    return;
+  }
+
+  const validationError = getFlashcardFieldError(input.value, fieldName);
+
+  if (validationError) {
+    showFlashcardFieldError(input, messageElement, validationError);
+  } else {
+    clearFlashcardFieldError(input, messageElement);
+  }
+}
+
 // Render the selected card, update its counter, and announce the full card once.
 function renderCurrentFlashcard(announcementPrefix = "") {
   const selectedDeck = getSelectedDeck();
@@ -169,6 +198,7 @@ function renderCurrentFlashcard(announcementPrefix = "") {
   questionInput.disabled = !hasSelectedDeck;
   answerInput.disabled = !hasSelectedDeck;
   addFlashcardButton.disabled = !hasSelectedDeck;
+  editFlashcardButton.disabled = !hasCards;
   searchInput.disabled = !hasCards;
   previousCardButton.disabled = !hasMultipleCards;
   flipCardButton.disabled = !hasCards;
@@ -531,6 +561,83 @@ function handleFlashcardFormSubmit(event) {
   questionInput.focus();
 }
 
+function openEditFlashcardDialog() {
+  const selectedDeck = getSelectedDeck();
+  const displayedFlashcard = studyOrder[currentFlashcardIndex];
+
+  if (!selectedDeck || !displayedFlashcard) {
+    return;
+  }
+
+  pendingEditDeckId = selectedDeck.id;
+  pendingEditFlashcardId = displayedFlashcard.id;
+  editQuestionInput.value = displayedFlashcard.question;
+  editAnswerInput.value = displayedFlashcard.answer;
+  clearFlashcardFieldError(editQuestionInput, editQuestionError);
+  clearFlashcardFieldError(editAnswerInput, editAnswerError);
+  editFlashcardFeedback.textContent = "";
+  editFlashcardDialog.showModal();
+  editQuestionInput.focus();
+  console.log("Opened flashcard for editing:", displayedFlashcard);
+}
+
+function handleEditFlashcardSubmit(event) {
+  event.preventDefault();
+
+  const questionError = getFlashcardFieldError(
+    editQuestionInput.value,
+    "Question"
+  );
+  const answerError = getFlashcardFieldError(editAnswerInput.value, "Answer");
+
+  if (questionError) {
+    showFlashcardFieldError(
+      editQuestionInput,
+      editQuestionError,
+      questionError
+    );
+  } else {
+    clearFlashcardFieldError(editQuestionInput, editQuestionError);
+  }
+
+  if (answerError) {
+    showFlashcardFieldError(editAnswerInput, editAnswerError, answerError);
+  } else {
+    clearFlashcardFieldError(editAnswerInput, editAnswerError);
+  }
+
+  if (questionError || answerError) {
+    (questionError ? editQuestionInput : editAnswerInput).focus();
+    return;
+  }
+
+  const deck = decks.find((item) => item.id === pendingEditDeckId);
+  const flashcard = deck
+    ? deck.cards.find((card) => card.id === pendingEditFlashcardId)
+    : null;
+
+  if (!flashcard) {
+    updateStatus("The flashcard could not be found. No changes were saved.");
+    console.warn(
+      "Could not edit flashcard; deck or flashcard ID was not found:",
+      pendingEditDeckId,
+      pendingEditFlashcardId
+    );
+    editFlashcardDialog.close();
+    return;
+  }
+
+  flashcard.question = editQuestionInput.value.trim();
+  flashcard.answer = editAnswerInput.value.trim();
+  isShowingAnswer = false;
+  editFlashcardDialog.close();
+  renderCurrentFlashcard("Flashcard updated successfully. ");
+  editFlashcardFeedback.textContent = "Flashcard updated successfully.";
+  console.log("Updated flashcard:", flashcard);
+  console.log("Deck containing the updated flashcard:", deck);
+  console.log("Study order remains unchanged:", studyOrder);
+}
+
 // Move through the study order, wrapping at either end of the deck.
 function showNextCard() {
   if (studyOrder.length === 0) {
@@ -636,6 +743,26 @@ previousCardButton.addEventListener("click", showPreviousCard);
 nextCardButton.addEventListener("click", showNextCard);
 flipCardButton.addEventListener("click", flipCurrentCard);
 shuffleCardsButton.addEventListener("click", shuffleStudyOrder);
+editFlashcardButton.addEventListener("click", openEditFlashcardDialog);
+editFlashcardForm.addEventListener("submit", handleEditFlashcardSubmit);
+editQuestionInput.addEventListener("input", () => {
+  handleEditFlashcardFieldInput(
+    editQuestionInput,
+    editQuestionError,
+    "Question"
+  );
+});
+editAnswerInput.addEventListener("input", () => {
+  handleEditFlashcardFieldInput(editAnswerInput, editAnswerError, "Answer");
+});
+cancelEditFlashcardButton.addEventListener("click", () => {
+  editFlashcardDialog.close();
+});
+editFlashcardDialog.addEventListener("close", () => {
+  editFlashcardButton.focus();
+  pendingEditDeckId = null;
+  pendingEditFlashcardId = null;
+});
 
 // Set the initial empty-deck message and log the starting application state.
 renderCurrentFlashcard();

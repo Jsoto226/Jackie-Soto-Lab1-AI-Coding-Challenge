@@ -146,7 +146,8 @@ main > section[aria-labelledby="deck-management-heading"] > div + div label {
   color: #881337;
 }
 
-input[aria-invalid="true"] {
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
   border-color: #9f1239;
 }
 
@@ -289,12 +290,14 @@ dialog h2 {
 }
 
 #create-deck-button,
-#add-flashcard-button {
+#add-flashcard-button,
+#edit-flashcard-button {
   background: var(--color-purple);
 }
 
 #create-deck-button:hover,
-#add-flashcard-button:hover {
+#add-flashcard-button:hover,
+#edit-flashcard-button:hover {
   background: #45168f;
   box-shadow: 0 0.35rem 0.8rem rgb(91 33 182 / 22%);
 }
@@ -304,6 +307,16 @@ dialog h2 {
 }
 
 #add-flashcard-button {
+  margin-top: 1rem;
+}
+
+#edit-flashcard-button {
+  display: flex;
+  width: min(100%, 16rem);
+  margin: 1.25rem auto 0;
+}
+
+#edit-flashcard-form > div + div {
   margin-top: 1rem;
 }
 
