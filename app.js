@@ -912,6 +912,7 @@ function confirmDeleteDeck() {
   isShowingAnswer = false;
 
   clearDeckScopedFeedback();
+  clearDeckNameError();
   deleteWasConfirmed = true;
   deleteDeckDialog.close();
   renderCurrentFlashcard(

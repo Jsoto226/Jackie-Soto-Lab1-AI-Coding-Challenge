@@ -238,16 +238,7 @@ button:disabled {
   background: #766f86;
   box-shadow: none;
   cursor: not-allowed;
-  opacity: 0.7;
-}
-
-button.destructive-button:disabled {
-  background: #766f86;
   opacity: 1;
-}
-
-button.destructive-button:disabled:hover {
-  box-shadow: none;
 }
 
 dialog {
@@ -275,11 +266,11 @@ dialog h2 {
   margin-top: 1.25rem;
 }
 
-.dialog-actions button[type="submit"] {
+.dialog-actions button[type="submit"]:not(:disabled) {
   background: var(--color-purple);
 }
 
-.dialog-actions button[type="submit"]:hover {
+.dialog-actions button[type="submit"]:not(:disabled):hover {
   background: #45168f;
   box-shadow: 0 0.35rem 0.8rem rgb(91 33 182 / 22%);
 }
@@ -288,27 +279,22 @@ dialog h2 {
   background: #b91c1c;
 }
 
-.destructive-button:hover {
+.destructive-button:not(:disabled):hover {
   background: #991b1b;
   box-shadow: 0 0.35rem 0.8rem rgb(153 27 27 / 22%);
 }
 
-#create-deck-button,
-#add-flashcard-button,
-#edit-flashcard-button {
+#create-deck-button:not(:disabled),
+#add-flashcard-button:not(:disabled),
+#edit-flashcard-button:not(:disabled) {
   background: var(--color-purple);
 }
 
-#create-deck-button:hover,
-#add-flashcard-button:hover,
-#edit-flashcard-button:hover {
+#create-deck-button:not(:disabled):hover,
+#add-flashcard-button:not(:disabled):hover,
+#edit-flashcard-button:not(:disabled):hover {
   background: #45168f;
   box-shadow: 0 0.35rem 0.8rem rgb(91 33 182 / 22%);
-}
-
-#edit-flashcard-button:disabled:hover {
-  background: #766f86;
-  box-shadow: none;
 }
 
 #flashcard-form > div + div {
