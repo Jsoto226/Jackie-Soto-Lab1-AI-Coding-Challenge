@@ -9,6 +9,12 @@ let isShowingAnswer = false;
 
 // Get the existing page elements so the controls can update the interface.
 const deckSelect = document.getElementById("deck-select");
+const renameDeckButton = document.getElementById("rename-deck-button");
+const renameDeckDialog = document.getElementById("rename-deck-dialog");
+const renameDeckForm = document.getElementById("rename-deck-form");
+const renameDeckNameInput = document.getElementById("rename-deck-name");
+const renameDeckNameError = document.getElementById("rename-deck-name-error");
+const cancelRenameDeckButton = document.getElementById("cancel-rename-deck-button");
 const newDeckNameInput = document.getElementById("new-deck-name");
 const newDeckNameError = document.getElementById("new-deck-name-error");
 const createDeckButton = document.getElementById("create-deck-button");
@@ -138,6 +144,7 @@ function renderCurrentFlashcard(announcementPrefix = "") {
   const hasSelectedDeck = selectedDeck !== null;
   const hasCards = hasSelectedDeck && selectedDeck.cards.length > 0;
 
+  renameDeckButton.disabled = !hasSelectedDeck;
   if (!selectedDeck) {
     studyOrder = [];
   } else if (studyOrder.length !== selectedDeck.cards.length) {
@@ -262,6 +269,114 @@ function handleDeckNameInput() {
   }
 }
 
+function getRenameDeckNameError(rawName, deckId) {
+  if (rawName.length === 0) {
+    return "Enter a deck name.";
+  }
+
+  const name = rawName.trim();
+
+  if (name.length === 0) {
+    return "A deck name cannot contain only spaces.";
+  }
+
+  const duplicateDeck = decks.some(
+    (deck) =>
+      deck.id !== deckId && deck.name.toLowerCase() === name.toLowerCase()
+  );
+
+  if (duplicateDeck) {
+    return "A deck with this name already exists. Choose a different name.";
+  }
+
+  return "";
+}
+
+function showRenameDeckNameError(message) {
+  renameDeckNameError.textContent = message;
+  renameDeckNameError.hidden = false;
+  renameDeckNameInput.setAttribute("aria-invalid", "true");
+}
+
+function clearRenameDeckNameError() {
+  renameDeckNameError.textContent = "";
+  renameDeckNameError.hidden = true;
+  renameDeckNameInput.removeAttribute("aria-invalid");
+}
+
+function openRenameDeckDialog() {
+  const selectedDeck = getSelectedDeck();
+
+  if (!selectedDeck) {
+    return;
+  }
+
+  renameDeckNameInput.value = selectedDeck.name;
+  clearRenameDeckNameError();
+  renameDeckDialog.showModal();
+  renameDeckNameInput.focus();
+  renameDeckNameInput.select();
+}
+
+function handleRenameDeckSubmit(event) {
+  event.preventDefault();
+  const selectedDeck = getSelectedDeck();
+
+  if (!selectedDeck) {
+    renameDeckDialog.close();
+    return;
+  }
+
+  const validationError = getRenameDeckNameError(
+    renameDeckNameInput.value,
+    selectedDeck.id
+  );
+
+  if (validationError) {
+    showRenameDeckNameError(validationError);
+    renameDeckNameInput.focus();
+    return;
+  }
+
+  selectedDeck.name = renameDeckNameInput.value.trim();
+  const option = Array.from(deckSelect.options).find(
+    (deckOption) => deckOption.value === selectedDeck.id
+  );
+
+  if (option) {
+    option.textContent = selectedDeck.name;
+  }
+
+  clearRenameDeckNameError();
+  clearDeckCreationFeedback();
+  renameDeckDialog.close();
+  renderCurrentFlashcard(`Renamed deck to "${selectedDeck.name}". `);
+  logDeckState();
+}
+
+function handleRenameDeckNameInput() {
+  if (renameDeckNameError.hidden) {
+    return;
+  }
+
+  const selectedDeck = getSelectedDeck();
+  if (!selectedDeck) {
+    clearRenameDeckNameError();
+    return;
+  }
+
+  const validationError = getRenameDeckNameError(
+    renameDeckNameInput.value,
+    selectedDeck.id
+  );
+
+  if (validationError) {
+    showRenameDeckNameError(validationError);
+  } else {
+    clearRenameDeckNameError();
+  }
+}
+
 // Switch the active deck when the user chooses a different dropdown option.
 function selectDeck() {
   selectedDeckId = deckSelect.value || null;
@@ -285,6 +400,7 @@ function handleFlashcardFormSubmit(event) {
   if (!selectedDeck) {
     flashcardCreationFeedback.textContent =
       "Select a deck before adding a flashcard.";
+    updateStatus("Select a deck before adding a flashcard.");
     return;
   }
 
@@ -394,6 +510,11 @@ function shuffleStudyOrder() {
 
 // Connect the deck controls and form to their beginner-friendly handlers.
 createDeckButton.addEventListener("click", createDeck);
+renameDeckButton.addEventListener("click", openRenameDeckDialog);
+renameDeckForm.addEventListener("submit", handleRenameDeckSubmit);
+renameDeckNameInput.addEventListener("input", handleRenameDeckNameInput);
+cancelRenameDeckButton.addEventListener("click", () => renameDeckDialog.close());
+renameDeckDialog.addEventListener("close", () => renameDeckButton.focus());
 newDeckNameInput.addEventListener("input", handleDeckNameInput);
 deckSelect.addEventListener("change", selectDeck);
 questionInput.addEventListener("invalid", () => {

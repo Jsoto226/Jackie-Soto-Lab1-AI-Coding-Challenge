@@ -178,6 +178,10 @@ textarea {
   font: inherit;
 }
 
+#rename-deck-button {
+  margin-top: 0.65rem;
+}
+
 textarea {
   min-height: 7rem;
   resize: vertical;
@@ -224,6 +228,47 @@ button:hover {
 
 button:active {
   transform: translateY(1px);
+}
+
+button:disabled {
+  background: #766f86;
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+dialog {
+  width: min(calc(100% - 2rem), 32rem);
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid rgb(91 33 182 / 20%);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: 0 1.25rem 3rem rgb(39 33 59 / 24%);
+  color: var(--color-text);
+}
+
+dialog::backdrop {
+  background: rgb(39 33 59 / 48%);
+}
+
+dialog h2 {
+  margin-bottom: 1rem;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.dialog-actions button[type="submit"] {
+  background: var(--color-purple);
+}
+
+.dialog-actions button[type="submit"]:hover {
+  background: #45168f;
+  box-shadow: 0 0.35rem 0.8rem rgb(91 33 182 / 22%);
 }
 
 #create-deck-button,
@@ -346,6 +391,10 @@ nav[aria-label="Flashcard controls"] {
   main > section[aria-labelledby="deck-management-heading"] > div + div label {
     grid-column: auto;
     margin-bottom: -0.25rem;
+  }
+
+  .dialog-actions button {
+    flex: 1 1 100%;
   }
 
   #create-deck-button {

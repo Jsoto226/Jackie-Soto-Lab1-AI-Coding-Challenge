@@ -21,6 +21,7 @@
           <select id="deck-select" name="deck">
             <option value="">Select a deck</option>
           </select>
+          <button id="rename-deck-button" type="button" disabled>Rename deck</button>
         </div>
         <div>
           <label for="new-deck-name">New deck name</label>
@@ -37,6 +38,24 @@
         </div>
         <p id="deck-creation-feedback" class="deck-creation-feedback"></p>
       </section>
+
+      <dialog id="rename-deck-dialog" aria-labelledby="rename-deck-heading">
+        <form id="rename-deck-form">
+          <h2 id="rename-deck-heading">Rename deck</h2>
+          <label for="rename-deck-name">Deck name</label>
+          <input
+            id="rename-deck-name"
+            name="rename-deck-name"
+            type="text"
+            aria-describedby="rename-deck-name-error"
+          >
+          <p id="rename-deck-name-error" class="field-error" hidden></p>
+          <div class="dialog-actions">
+            <button type="submit">Save changes</button>
+            <button id="cancel-rename-deck-button" type="button">Cancel</button>
+          </div>
+        </form>
+      </dialog>
 
       <section aria-labelledby="flashcard-entry-heading">
         <h2 id="flashcard-entry-heading">Add a flashcard</h2>
